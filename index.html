@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PCA Report Generator — Documentación del Proyecto</title>
+<style>
+  :root {
+    --navy: #1B3A73;
+    --blue: #2563EB;
+    --teal: #0D9488;
+    --gold: #F59E0B;
+    --light: #F8FAFC;
+    --gray: #64748B;
+    --white: #FFFFFF;
+    --shadow: 0 4px 24px rgba(27,58,115,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--light); color: #1e293b; line-height: 1.6; }
+
+  /* HEADER */
+  .hero {
+    background: linear-gradient(135deg, var(--navy) 0%, #2563EB 60%, var(--teal) 100%);
+    color: white; padding: 64px 40px 80px; text-align: center; position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute; top: -60px; right: -60px;
+    width: 300px; height: 300px; border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+  }
+  .hero::after {
+    content: ''; position: absolute; bottom: -80px; left: -40px;
+    width: 220px; height: 220px; border-radius: 50%;
+    background: rgba(245,158,11,0.13);
+  }
+  .hero-badge { display: inline-block; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3); border-radius: 20px; padding: 6px 18px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 20px; }
+  .hero h1 { font-size: clamp(28px, 5vw, 52px); font-weight: 800; margin-bottom: 16px; line-height: 1.1; }
+  .hero p { font-size: 18px; opacity: 0.88; max-width: 600px; margin: 0 auto 32px; }
+  .hero-stats { display: flex; justify-content: center; gap: 40px; flex-wrap: wrap; margin-top: 12px; }
+  .hero-stat { text-align: center; }
+  .hero-stat .num { font-size: 36px; font-weight: 800; color: var(--gold); }
+  .hero-stat .lbl { font-size: 13px; opacity: 0.8; }
+
+  /* NAV */
+  nav { background: white; border-bottom: 2px solid #e2e8f0; position: sticky; top: 0; z-index: 100; }
+  nav ul { display: flex; justify-content: center; gap: 4px; padding: 0 20px; list-style: none; flex-wrap: wrap; }
+  nav a { display: block; padding: 14px 18px; color: var(--gray); text-decoration: none; font-size: 14px; font-weight: 500; transition: color .2s; border-bottom: 3px solid transparent; }
+  nav a:hover { color: var(--blue); border-bottom-color: var(--blue); }
+
+  /* CONTAINER */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+  section { padding: 72px 0; }
+  .section-label { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--blue); margin-bottom: 10px; }
+  h2 { font-size: 34px; font-weight: 800; color: var(--navy); margin-bottom: 14px; }
+  .subtitle { font-size: 17px; color: var(--gray); max-width: 640px; margin-bottom: 48px; }
+
+  /* CARDS */
+  .card { background: white; border-radius: 16px; padding: 28px; box-shadow: var(--shadow); }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 24px; }
+
+  /* QUE HACE */
+  .what-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media(max-width:700px){ .what-grid { grid-template-columns: 1fr; } }
+  .what-item { background: white; border-radius: 14px; padding: 24px; box-shadow: var(--shadow); display: flex; gap: 16px; align-items: flex-start; }
+  .what-icon { font-size: 32px; flex-shrink: 0; }
+  .what-item h3 { font-size: 16px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
+  .what-item p { font-size: 14px; color: var(--gray); }
+
+  /* AGENT CARDS */
+  .agent-card { border-radius: 20px; overflow: hidden; box-shadow: var(--shadow); }
+  .agent-header { padding: 28px 28px 20px; color: white; }
+  .agent-body { background: white; padding: 24px 28px; }
+  .agent-num { font-size: 48px; font-weight: 900; opacity: 0.25; line-height: 1; }
+  .agent-title { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+  .agent-role { font-size: 13px; opacity: 0.85; }
+  .agent-section { margin-top: 16px; }
+  .agent-section h4 { font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--gray); margin-bottom: 8px; }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .tag-in { background: #EFF6FF; color: #1D4ED8; }
+  .tag-out { background: #F0FDF4; color: #15803D; }
+  .tag-tech { background: #FFF7ED; color: #C2410C; }
+  .agent-desc { font-size: 14px; color: #374151; margin-bottom: 12px; }
+
+  /* FLOW DIAGRAM */
+  .flow-wrap { background: white; border-radius: 20px; padding: 40px 24px; box-shadow: var(--shadow); overflow-x: auto; }
+  .flow-diagram { min-width: 700px; }
+
+  svg text { font-family: 'Segoe UI', system-ui, sans-serif; }
+
+  /* PIPELINE STEPS */
+  .pipeline { display: flex; align-items: flex-start; gap: 0; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 12px; }
+  .pipe-step { flex: 1; min-width: 140px; display: flex; flex-direction: column; align-items: center; position: relative; }
+  .pipe-step:not(:last-child)::after {
+    content: '→'; position: absolute; right: -14px; top: 30px;
+    font-size: 22px; color: var(--blue); font-weight: 700;
+  }
+  .pipe-circle { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 10px; }
+  .pipe-label { font-size: 13px; font-weight: 700; text-align: center; color: var(--navy); }
+  .pipe-sub { font-size: 11px; color: var(--gray); text-align: center; margin-top: 4px; }
+
+  /* TECH */
+  .tech-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
+  .tech-item { background: white; border-radius: 12px; padding: 18px 16px; box-shadow: var(--shadow); text-align: center; }
+  .tech-item .icon { font-size: 28px; margin-bottom: 8px; }
+  .tech-item h4 { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+  .tech-item p { font-size: 12px; color: var(--gray); }
+
+  /* METHODOLOGY */
+  .method-steps { counter-reset: steps; }
+  .method-step { display: flex; gap: 20px; margin-bottom: 32px; align-items: flex-start; }
+  .method-step-num { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; background: var(--navy); color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; }
+  .method-step-body h3 { font-size: 17px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
+  .method-step-body p { font-size: 14px; color: var(--gray); }
+
+  /* ALERT BOX */
+  .info-box { background: #EFF6FF; border-left: 4px solid var(--blue); border-radius: 8px; padding: 16px 20px; font-size: 14px; color: #1e3a8a; margin-bottom: 24px; }
+
+  /* FOOTER */
+  footer { background: var(--navy); color: rgba(255,255,255,0.7); text-align: center; padding: 40px 24px; font-size: 14px; }
+  footer strong { color: white; }
+
+  /* COLORS for agents */
+  .a1 { background: linear-gradient(135deg, #1B3A73, #2563EB); }
+  .a2 { background: linear-gradient(135deg, #065F46, #0D9488); }
+  .a3 { background: linear-gradient(135deg, #7C3AED, #A855F7); }
+  .a4 { background: linear-gradient(135deg, #B45309, #F59E0B); }
+
+  /* PARSING LEVELS */
+  .levels { display: flex; gap: 0; margin: 12px 0; }
+  .level { flex: 1; padding: 10px 8px; text-align: center; font-size: 12px; font-weight: 700; }
+  .level:first-child { border-radius: 8px 0 0 8px; }
+  .level:last-child { border-radius: 0 8px 8px 0; }
+  .lvl1 { background: #DBEAFE; color: #1E40AF; }
+  .lvl2 { background: #D1FAE5; color: #065F46; }
+  .lvl3 { background: #FEF3C7; color: #92400E; }
+
+  .arrow-connector { display: flex; align-items: center; justify-content: center; font-size: 28px; color: var(--blue); padding: 4px 0; }
+
+  @media(max-width:600px){
+    .hero { padding: 48px 20px 64px; }
+    section { padding: 48px 0; }
+    h2 { font-size: 26px; }
+  }
+
+  /* SCROLL PROGRESS BAR */
+  #scroll-progress {
+    position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+    background: linear-gradient(90deg, var(--blue), var(--teal), var(--gold));
+    z-index: 9999; transition: width 0.1s linear;
+    box-shadow: 0 0 8px rgba(37,99,235,0.5);
+  }
+
+  /* NAV ACTIVE */
+  nav a.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+  /* REVEAL ANIMATIONS */
+  .reveal {
+    opacity: 0;
+    transform: translateY(36px);
+    transition: opacity 0.65s cubic-bezier(0.22,1,0.36,1), transform 0.65s cubic-bezier(0.22,1,0.36,1);
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .reveal-left {
+    opacity: 0;
+    transform: translateX(-40px);
+    transition: opacity 0.65s cubic-bezier(0.22,1,0.36,1), transform 0.65s cubic-bezier(0.22,1,0.36,1);
+  }
+  .reveal-left.visible { opacity: 1; transform: translateX(0); }
+  .reveal-right {
+    opacity: 0;
+    transform: translateX(40px);
+    transition: opacity 0.65s cubic-bezier(0.22,1,0.36,1), transform 0.65s cubic-bezier(0.22,1,0.36,1);
+  }
+  .reveal-right.visible { opacity: 1; transform: translateX(0); }
+  .reveal-scale {
+    opacity: 0;
+    transform: scale(0.92);
+    transition: opacity 0.6s cubic-bezier(0.22,1,0.36,1), transform 0.6s cubic-bezier(0.22,1,0.36,1);
+  }
+  .reveal-scale.visible { opacity: 1; transform: scale(1); }
+
+  /* SECTION ACTIVE HIGHLIGHT */
+  section.section-active .section-label {
+    animation: labelPop 0.4s ease forwards;
+  }
+  @keyframes labelPop {
+    0% { letter-spacing: 2px; }
+    50% { letter-spacing: 4px; color: var(--teal); }
+    100% { letter-spacing: 2px; }
+  }
+
+  /* CARD HOVER LIFT */
+  .what-item, .agent-card, .tech-item, .card {
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  .what-item:hover, .tech-item:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 36px rgba(27,58,115,0.16);
+  }
+  .agent-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 16px 40px rgba(27,58,115,0.18);
+  }
+
+  /* PIPE STEP ANIMATION */
+  .pipe-step.pipe-active .pipe-circle {
+    background: var(--blue) !important;
+    transform: scale(1.12);
+    transition: transform 0.3s ease, background 0.3s ease;
+  }
+  .pipe-step.pipe-active .pipe-circle { color: white; }
+  .pipe-step.pipe-active .pipe-label { color: var(--blue); }
+
+  /* COUNTER ANIMATION */
+  .num[data-target] { display: inline-block; }
+</style>
+</head>
+<body>
+<div id="scroll-progress"></div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">BDF Chile · Publicis Media</div>
+  <h1>PCA Report Generator</h1>
+  <p>Sistema de automatización de reportes de campañas digitales impulsado por Inteligencia Artificial</p>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="num" data-target="4" data-suffix="">4</div><div class="lbl">Agentes IA</div></div>
+    <div class="hero-stat"><div class="num" data-target="46" data-suffix="">46</div><div class="lbl">Slides automáticas</div></div>
+    <div class="hero-stat"><div class="num" data-target="5" data-suffix="+">5+</div><div class="lbl">Plataformas</div></div>
+    <div class="hero-stat"><div class="num">~5min</div><div class="lbl">Por reporte</div></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <ul>
+    <li><a href="#que-hace">¿Qué hace?</a></li>
+    <li><a href="#flujo">Flujo general</a></li>
+    <li><a href="#agentes">Los 4 agentes</a></li>
+    <li><a href="#conexion">Conexión entre agentes</a></li>
+    <li><a href="#metodologia">Metodología</a></li>
+    <li><a href="#tecnologias">Tecnologías</a></li>
+  </ul>
+</nav>
+
+<!-- QUÉ HACE -->
+<section id="que-hace">
+  <div class="container">
+    <div class="section-label">Visión general</div>
+    <h2>¿Qué es y para qué sirve?</h2>
+    <p class="subtitle">El PCA Report Generator convierte datos de campañas digitales en reportes PowerPoint profesionales de forma automática, reduciendo horas de trabajo manual a unos pocos minutos.</p>
+
+    <div class="info-box reveal">
+      📌 <strong>Sin este sistema:</strong> Un analista tarda 4–8 horas en recopilar datos de Meta, TikTok, YouTube, construir tablas, crear gráficos y redactar insights en PowerPoint. <strong>Con este sistema:</strong> todo ocurre en ~5 minutos de forma automática.
+    </div>
+
+    <div class="what-grid">
+      <div class="what-item reveal">
+        <div class="what-icon">📊</div>
+        <div>
+          <h3>Lee el plan de medios</h3>
+          <p>Analiza un archivo Excel con la planificación de la campaña: objetivos, plataformas, presupuesto, fechas y segmentos de audiencia.</p>
+        </div>
+      </div>
+      <div class="what-item reveal">
+        <div class="what-icon">🗄️</div>
+        <div>
+          <h3>Conecta con datos reales</h3>
+          <p>Se conecta a BigQuery (base de datos en la nube) o archivos CSV/Excel para obtener los resultados reales de cada plataforma.</p>
+        </div>
+      </div>
+      <div class="what-item reveal">
+        <div class="what-icon">🤖</div>
+        <div>
+          <h3>Genera insights con IA</h3>
+          <p>Usa Claude (IA de Anthropic) para analizar los datos y escribir conclusiones ejecutivas en español, con métricas exactas.</p>
+        </div>
+      </div>
+      <div class="what-item reveal">
+        <div class="what-icon">📑</div>
+        <div>
+          <h3>Construye el PowerPoint</h3>
+          <p>Rellena automáticamente una plantilla de 46 slides con gráficos, tablas, textos e insights listos para presentar al cliente.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FLUJO GENERAL -->
+<section id="flujo" style="background: #F1F5F9; padding: 72px 0;">
+  <div class="container">
+    <div class="section-label">Cómo funciona</div>
+    <h2>Flujo general del sistema</h2>
+    <p class="subtitle">Desde que el usuario sube el archivo hasta que descarga el PowerPoint, hay 5 grandes pasos.</p>
+
+    <div class="flow-wrap reveal">
+      <div class="pipeline">
+        <div class="pipe-step">
+          <div class="pipe-circle" style="background:#EFF6FF;">📁</div>
+          <div class="pipe-label">1. Usuario sube archivos</div>
+          <div class="pipe-sub">Plan Excel + datos CSV o conexión BigQuery</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-circle" style="background:#EFF6FF;">🔍</div>
+          <div class="pipe-label">2. Agentes 1 y 2 analizan datos</div>
+          <div class="pipe-sub">En paralelo: plan + datos reales</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-circle" style="background:#EFF6FF;">👀</div>
+          <div class="pipe-label">3. Preview en pantalla</div>
+          <div class="pipe-sub">Usuario revisa resúmenes y gráficos</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-circle" style="background:#EFF6FF;">✨</div>
+          <div class="pipe-label">4. IA genera insights</div>
+          <div class="pipe-sub">Agente 4 redacta conclusiones</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-circle" style="background:#EFF6FF;">📥</div>
+          <div class="pipe-label">5. Descarga PPT</div>
+          <div class="pipe-sub">Agente 3 construye el PowerPoint</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SVG FLOW DIAGRAM -->
+    <h3 class="reveal" style="margin: 48px 0 20px; font-size: 22px; color: var(--navy);">Vista detallada del proceso</h3>
+    <div class="flow-wrap reveal">
+      <svg class="flow-diagram" viewBox="0 0 880 420" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;">
+
+        <!-- USER -->
+        <rect x="20" y="170" width="120" height="80" rx="12" fill="#1B3A73"/>
+        <text x="80" y="205" text-anchor="middle" fill="white" font-size="13" font-weight="700">👤 Usuario</text>
+        <text x="80" y="222" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="11">Sube archivos</text>
+        <text x="80" y="237" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-size="11">en Streamlit</text>
+
+        <!-- Arrow to split -->
+        <line x1="140" y1="210" x2="200" y2="210" stroke="#2563EB" stroke-width="2.5" marker-end="url(#arr)"/>
+
+        <!-- FORK point -->
+        <circle cx="210" cy="210" r="8" fill="#2563EB"/>
+
+        <!-- Arrow up to Agent 1 -->
+        <line x1="210" y1="202" x2="210" y2="130" stroke="#2563EB" stroke-width="2" stroke-dasharray="5,3"/>
+        <line x1="210" y1="130" x2="280" y2="130" stroke="#2563EB" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- Arrow down to Agent 2 -->
+        <line x1="210" y1="218" x2="210" y2="290" stroke="#0D9488" stroke-width="2" stroke-dasharray="5,3"/>
+        <line x1="210" y1="290" x2="280" y2="290" stroke="#0D9488" stroke-width="2" marker-end="url(#arrteal)"/>
+
+        <!-- AGENT 1 BOX -->
+        <rect x="280" y="90" width="155" height="80" rx="12" fill="url(#g1)"/>
+        <text x="357" y="120" text-anchor="middle" fill="white" font-size="12" font-weight="800">AGENTE 1</text>
+        <text x="357" y="136" text-anchor="middle" fill="white" font-size="11" font-weight="600">Plan Agent</text>
+        <text x="357" y="152" text-anchor="middle" fill="rgba(255,255,255,0.75)" font-size="10">Lee el plan Excel</text>
+
+        <!-- AGENT 2 BOX -->
+        <rect x="280" y="250" width="155" height="80" rx="12" fill="url(#g2)"/>
+        <text x="357" y="280" text-anchor="middle" fill="white" font-size="12" font-weight="800">AGENTE 2</text>
+        <text x="357" y="296" text-anchor="middle" fill="white" font-size="11" font-weight="600">Taxonomy Agent</text>
+        <text x="357" y="312" text-anchor="middle" fill="rgba(255,255,255,0.75)" font-size="10">Procesa datos reales</text>
+
+        <!-- Agent 1 → Agent 2 (dependency arrow) -->
+        <path d="M 435 130 Q 480 130 480 195 Q 480 250 435 260" stroke="#F59E0B" stroke-width="2" fill="none" stroke-dasharray="6,3" marker-end="url(#arrgold)"/>
+        <text x="490" y="200" text-anchor="middle" fill="#B45309" font-size="10" font-weight="600">plan_id</text>
+        <text x="490" y="213" text-anchor="middle" fill="#B45309" font-size="10">+ fechas</text>
+
+        <!-- JOIN ARROWS -->
+        <line x1="435" y1="130" x2="560" y2="130" stroke="#2563EB" stroke-width="2"/>
+        <line x1="560" y1="130" x2="560" y2="200" stroke="#2563EB" stroke-width="2" stroke-dasharray="4,3"/>
+
+        <line x1="435" y1="290" x2="560" y2="290" stroke="#0D9488" stroke-width="2"/>
+        <line x1="560" y1="290" x2="560" y2="230" stroke="#0D9488" stroke-width="2" stroke-dasharray="4,3"/>
+
+        <!-- JOIN POINT -->
+        <circle cx="560" cy="210" r="8" fill="#7C3AED"/>
+
+        <!-- AGENT 4 BOX (insights) -->
+        <rect x="580" y="80" width="140" height="70" rx="12" fill="url(#g4)"/>
+        <text x="650" y="108" text-anchor="middle" fill="white" font-size="12" font-weight="800">AGENTE 4</text>
+        <text x="650" y="123" text-anchor="middle" fill="white" font-size="11" font-weight="600">Insights Agent</text>
+        <text x="650" y="138" text-anchor="middle" fill="rgba(255,255,255,0.75)" font-size="10">✨ Genera con Claude</text>
+
+        <!-- JOIN to Agent 4 -->
+        <line x1="568" y1="204" x2="580" y2="120" stroke="#F59E0B" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrgold)"/>
+
+        <!-- Arrow from Agent 4 to Agent 3 -->
+        <line x1="720" y1="115" x2="760" y2="185" stroke="#F59E0B" stroke-width="2" marker-end="url(#arrgold)"/>
+
+        <!-- JOIN to Agent 3 -->
+        <line x1="568" y1="216" x2="630" y2="245" stroke="#7C3AED" stroke-width="2" marker-end="url(#arrpurple)"/>
+
+        <!-- AGENT 3 BOX -->
+        <rect x="630" y="270" width="155" height="80" rx="12" fill="url(#g3)"/>
+        <text x="707" y="300" text-anchor="middle" fill="white" font-size="12" font-weight="800">AGENTE 3</text>
+        <text x="707" y="316" text-anchor="middle" fill="white" font-size="11" font-weight="600">PPT Agent</text>
+        <text x="707" y="332" text-anchor="middle" fill="rgba(255,255,255,0.75)" font-size="10">Construye el reporte</text>
+
+        <!-- Output -->
+        <line x1="785" y1="310" x2="840" y2="310" stroke="#64748B" stroke-width="2.5" marker-end="url(#arrgray)"/>
+        <rect x="840" y="280" width="30" height="60" rx="4" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.5"/>
+        <rect x="845" y="274" width="24" height="8" rx="2" fill="#CBD5E1"/>
+        <text x="855" y="370" text-anchor="middle" fill="#475569" font-size="10" font-weight="700">.pptx</text>
+
+        <!-- BIGQUERY -->
+        <rect x="280" y="375" width="155" height="38" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
+        <text x="357" y="392" text-anchor="middle" fill="#0369A1" font-size="11" font-weight="700">🗄️ BigQuery</text>
+        <text x="357" y="406" text-anchor="middle" fill="#0369A1" font-size="10">Google Cloud Data</text>
+        <line x1="357" y1="375" x2="357" y2="330" stroke="#0284C7" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrblue2)"/>
+
+        <!-- GRADIENTS & MARKERS -->
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#1B3A73"/>
+            <stop offset="100%" stop-color="#2563EB"/>
+          </linearGradient>
+          <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#065F46"/>
+            <stop offset="100%" stop-color="#0D9488"/>
+          </linearGradient>
+          <linearGradient id="g3" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#7C3AED"/>
+            <stop offset="100%" stop-color="#A855F7"/>
+          </linearGradient>
+          <linearGradient id="g4" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#B45309"/>
+            <stop offset="100%" stop-color="#F59E0B"/>
+          </linearGradient>
+          <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#2563EB"/>
+          </marker>
+          <marker id="arrteal" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#0D9488"/>
+          </marker>
+          <marker id="arrgold" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#F59E0B"/>
+          </marker>
+          <marker id="arrpurple" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#7C3AED"/>
+          </marker>
+          <marker id="arrgray" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#64748B"/>
+          </marker>
+          <marker id="arrblue2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#0284C7"/>
+          </marker>
+        </defs>
+      </svg>
+
+      <!-- Legend -->
+      <div style="display:flex; gap:24px; flex-wrap:wrap; margin-top:20px; padding-top:16px; border-top:1px solid #E2E8F0;">
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#374151;">
+          <svg width="30" height="10"><line x1="0" y1="5" x2="30" y2="5" stroke="#2563EB" stroke-width="2.5"/></svg>
+          Flujo principal de datos
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#374151;">
+          <svg width="30" height="10"><line x1="0" y1="5" x2="30" y2="5" stroke="#F59E0B" stroke-width="2" stroke-dasharray="5,3"/></svg>
+          Dependencia entre agentes
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#374151;">
+          <svg width="30" height="10"><line x1="0" y1="5" x2="30" y2="5" stroke="#0284C7" stroke-width="1.5" stroke-dasharray="4,3"/></svg>
+          Conexión a base de datos
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LOS 4 AGENTES -->
+<section id="agentes">
+  <div class="container">
+    <div class="section-label">Arquitectura</div>
+    <h2>Los 4 Agentes del sistema</h2>
+    <p class="subtitle">Cada agente tiene una responsabilidad específica. Trabajan en cadena pasándose información entre ellos.</p>
+
+    <div class="grid-2">
+
+      <!-- AGENT 1 -->
+      <div class="agent-card reveal-left">
+        <div class="agent-header a1">
+          <div class="agent-num">01</div>
+          <div class="agent-title">Plan Agent</div>
+          <div class="agent-role">Lector del plan de medios</div>
+        </div>
+        <div class="agent-body">
+          <p class="agent-desc">Lee el archivo Excel con el plan de campaña y extrae toda la información estructurada: presupuesto, fechas, plataformas, segmentos, formatos creativos y objetivos.</p>
+          <div class="agent-section">
+            <h4>Recibe</h4>
+            <div class="tag-list">
+              <span class="tag tag-in">📄 Plan Excel (.xlsx)</span>
+              <span class="tag tag-in">4 hojas de Excel</span>
+            </div>
+          </div>
+          <div class="agent-section">
+            <h4>Entrega</h4>
+            <div class="tag-list">
+              <span class="tag tag-out">📊 Resumen de plataformas</span>
+              <span class="tag tag-out">💰 Presupuestos CLP/EUR</span>
+              <span class="tag tag-out">📅 Timeline Gantt</span>
+              <span class="tag tag-out">👥 Audiencias planeadas</span>
+              <span class="tag tag-out">plan_id + fechas → Agente 2</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AGENT 2 -->
+      <div class="agent-card reveal-right">
+        <div class="agent-header a2">
+          <div class="agent-num">02</div>
+          <div class="agent-title">Taxonomy Agent</div>
+          <div class="agent-role">Procesador de datos reales</div>
+        </div>
+        <div class="agent-body">
+          <p class="agent-desc">Descarga los datos reales de cada plataforma (impresiones, clics, costos, reproducciones) desde BigQuery o archivos CSV, y los interpreta usando un sistema de 3 niveles.</p>
+          <div class="agent-section">
+            <h4>Recibe</h4>
+            <div class="tag-list">
+              <span class="tag tag-in">🗄️ BigQuery / CSV / Excel</span>
+              <span class="tag tag-in">plan_id del Agente 1</span>
+            </div>
+          </div>
+          <div class="agent-section">
+            <h4>Sistema de interpretación (3 niveles)</h4>
+            <div class="levels">
+              <div class="level lvl1">1. Regex<br><small>Patrones fijos</small></div>
+              <div class="level lvl2">2. Fuzzy<br><small>Similitud</small></div>
+              <div class="level lvl3">3. Claude IA<br><small>Difíciles</small></div>
+            </div>
+          </div>
+          <div class="agent-section">
+            <h4>Entrega</h4>
+            <div class="tag-list">
+              <span class="tag tag-out">📈 KPIs por audiencia</span>
+              <span class="tag tag-out">🎨 Performance creativos</span>
+              <span class="tag tag-out">📍 Resultados por placement</span>
+              <span class="tag tag-out">⚠️ Alertas de calidad</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AGENT 4 -->
+      <div class="agent-card reveal-left">
+        <div class="agent-header a4">
+          <div class="agent-num">04</div>
+          <div class="agent-title">Insights Agent</div>
+          <div class="agent-role">Redactor de conclusiones con IA</div>
+        </div>
+        <div class="agent-body">
+          <p class="agent-desc">Usa Claude (IA de Anthropic) para leer los datos del plan y los resultados reales, y redactar automáticamente conclusiones ejecutivas en español para cada slide del reporte.</p>
+          <div class="agent-section">
+            <h4>Recibe</h4>
+            <div class="tag-list">
+              <span class="tag tag-in">📊 Datos del Agente 1</span>
+              <span class="tag tag-in">📈 Datos del Agente 2</span>
+            </div>
+          </div>
+          <div class="agent-section">
+            <h4>Qué hace</h4>
+            <div class="tag-list">
+              <span class="tag tag-tech">🤖 Llama a Claude Sonnet API</span>
+              <span class="tag tag-tech">Genera ~20 insights distintos</span>
+              <span class="tag tag-tech">Límite exacto de caracteres por slide</span>
+              <span class="tag tag-tech">Métricas reales en el texto</span>
+            </div>
+          </div>
+          <div class="agent-section">
+            <h4>Entrega</h4>
+            <div class="tag-list">
+              <span class="tag tag-out">✍️ Textos para cada slide del PPT</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AGENT 3 -->
+      <div class="agent-card reveal-right">
+        <div class="agent-header a3">
+          <div class="agent-num">03</div>
+          <div class="agent-title">PPT Agent</div>
+          <div class="agent-role">Constructor del PowerPoint</div>
+        </div>
+        <div class="agent-body">
+          <p class="agent-desc">Toma todos los datos procesados e insights generados y los vuelca en una plantilla de PowerPoint de 46 slides. Genera gráficos, tablas y completa los textos automáticamente.</p>
+          <div class="agent-section">
+            <h4>Recibe</h4>
+            <div class="tag-list">
+              <span class="tag tag-in">📊 PlanData (Agente 1)</span>
+              <span class="tag tag-in">📈 TaxonomyData (Agente 2)</span>
+              <span class="tag tag-in">✍️ Insights (Agente 4)</span>
+            </div>
+          </div>
+          <div class="agent-section">
+            <h4>Qué genera</h4>
+            <div class="tag-list">
+              <span class="tag tag-tech">📊 Gráficos de barras y líneas</span>
+              <span class="tag tag-tech">📅 Diagrama Gantt</span>
+              <span class="tag tag-tech">📋 Tablas de performance</span>
+              <span class="tag tag-tech">46 slides completas</span>
+            </div>
+          </div>
+          <div class="agent-section">
+            <h4>Entrega</h4>
+            <div class="tag-list">
+              <span class="tag tag-out">📑 Archivo .pptx listo para cliente</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- CONEXIÓN ENTRE AGENTES -->
+<section id="conexion" style="background: #F1F5F9; padding: 72px 0;">
+  <div class="container">
+    <div class="section-label">Diagrama de flujo de datos</div>
+    <h2>¿Cómo se conectan los agentes?</h2>
+    <p class="subtitle">Los agentes no trabajan de forma aislada. Se pasan datos entre ellos como en una cadena de producción.</p>
+
+    <div class="flow-wrap reveal">
+      <!-- Data flow table -->
+      <table style="width:100%; border-collapse: collapse; font-size:14px;">
+        <thead>
+          <tr style="background: var(--navy); color:white;">
+            <th style="padding:14px 16px; text-align:left; border-radius:8px 0 0 0;">Desde</th>
+            <th style="padding:14px 16px; text-align:left;">Hacia</th>
+            <th style="padding:14px 16px; text-align:left;">¿Qué datos pasa?</th>
+            <th style="padding:14px 16px; text-align:left; border-radius:0 8px 0 0;">¿Por qué?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #E2E8F0;">
+            <td style="padding:14px 16px;"><strong style="color:#1B3A73;">Agente 1</strong></td>
+            <td style="padding:14px 16px;"><strong style="color:#065F46;">Agente 2</strong></td>
+            <td style="padding:14px 16px;"><code style="background:#F1F5F9; padding:2px 8px; border-radius:4px; font-size:12px;">plan_id, fecha_inicio, fecha_fin</code></td>
+            <td style="padding:14px 16px; color:#64748B;">Para filtrar los datos correctos en BigQuery y no mezclar campañas</td>
+          </tr>
+          <tr style="border-bottom:1px solid #E2E8F0; background:#FAFAFA;">
+            <td style="padding:14px 16px;"><strong style="color:#1B3A73;">Agente 1</strong></td>
+            <td style="padding:14px 16px;"><strong style="color:#7C3AED;">Agente 4</strong></td>
+            <td style="padding:14px 16px;"><code style="background:#F1F5F9; padding:2px 8px; border-radius:4px; font-size:12px;">PlanData completo</code></td>
+            <td style="padding:14px 16px; color:#64748B;">Para que la IA entienda qué se planificó y lo compare con los resultados</td>
+          </tr>
+          <tr style="border-bottom:1px solid #E2E8F0;">
+            <td style="padding:14px 16px;"><strong style="color:#065F46;">Agente 2</strong></td>
+            <td style="padding:14px 16px;"><strong style="color:#7C3AED;">Agente 4</strong></td>
+            <td style="padding:14px 16px;"><code style="background:#F1F5F9; padding:2px 8px; border-radius:4px; font-size:12px;">TaxonomyData (KPIs reales)</code></td>
+            <td style="padding:14px 16px; color:#64748B;">Para que la IA incluya métricas reales en los textos del reporte</td>
+          </tr>
+          <tr style="border-bottom:1px solid #E2E8F0; background:#FAFAFA;">
+            <td style="padding:14px 16px;"><strong style="color:#1B3A73;">Agente 1</strong></td>
+            <td style="padding:14px 16px;"><strong style="color:#7C3AED;">Agente 3</strong></td>
+            <td style="padding:14px 16px;"><code style="background:#F1F5F9; padding:2px 8px; border-radius:4px; font-size:12px;">PlanData (plan completo)</code></td>
+            <td style="padding:14px 16px; color:#64748B;">Para rellenar slides con datos del plan: presupuesto, Gantt, audiencias</td>
+          </tr>
+          <tr style="border-bottom:1px solid #E2E8F0;">
+            <td style="padding:14px 16px;"><strong style="color:#065F46;">Agente 2</strong></td>
+            <td style="padding:14px 16px;"><strong style="color:#7C3AED;">Agente 3</strong></td>
+            <td style="padding:14px 16px;"><code style="background:#F1F5F9; padding:2px 8px; border-radius:4px; font-size:12px;">TaxonomyData (resultados)</code></td>
+            <td style="padding:14px 16px; color:#64748B;">Para generar gráficos y tablas con resultados reales de la campaña</td>
+          </tr>
+          <tr style="background:#FAFAFA;">
+            <td style="padding:14px 16px;"><strong style="color:#B45309;">Agente 4</strong></td>
+            <td style="padding:14px 16px;"><strong style="color:#7C3AED;">Agente 3</strong></td>
+            <td style="padding:14px 16px;"><code style="background:#F1F5F9; padding:2px 8px; border-radius:4px; font-size:12px;">dict[slide_key → SlideInsight]</code></td>
+            <td style="padding:14px 16px; color:#64748B;">Para pegar los textos generados por IA en las cajas de texto del PPT</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Ejecución paralela -->
+    <div style="margin-top:40px;">
+      <h3 style="font-size:20px; color:var(--navy); margin-bottom:16px;">⚡ Ejecución paralela vs secuencial</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4 style="color:#1B3A73; margin-bottom:10px;">🔀 Agentes 1 y 2 — corren en PARALELO</h4>
+          <p style="font-size:14px; color:#374151; margin-bottom:10px;">Para ahorrar tiempo, ambos arrancan al mismo tiempo. Sin embargo, el Agente 2 tiene que esperar que el Agente 1 termine para obtener el <code style="background:#F1F5F9; padding:1px 6px; border-radius:3px;">plan_id</code> antes de consultar BigQuery.</p>
+          <div style="background:#F0FDF4; border-radius:8px; padding:12px; font-size:13px; color:#166534;">
+            ✅ Esto reduce el tiempo total de espera ya que la preparación del Agente 2 ocurre mientras el Agente 1 procesa el Excel.
+          </div>
+        </div>
+        <div class="card">
+          <h4 style="color:#1B3A73; margin-bottom:10px;">🔗 Agentes 3 y 4 — corren DESPUÉS</h4>
+          <p style="font-size:14px; color:#374151; margin-bottom:10px;">El Agente 4 (Insights) y el Agente 3 (PPT) solo arrancan cuando el usuario presiona "Generar PPT". Necesitan que los Agentes 1 y 2 ya hayan terminado.</p>
+          <div style="background:#EFF6FF; border-radius:8px; padding:12px; font-size:13px; color:#1E40AF;">
+            ℹ️ El usuario puede revisar los datos en pantalla antes de generar el PPT, lo que permite corregir errores.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- METODOLOGÍA -->
+<section id="metodologia">
+  <div class="container">
+    <div class="section-label">Cómo trabaja el sistema</div>
+    <h2>Metodologías clave</h2>
+    <p class="subtitle">Técnicas inteligentes que hacen que el sistema sea robusto y preciso.</p>
+
+    <div class="grid-2">
+
+      <div class="card">
+        <h3 style="color:var(--navy); margin-bottom:16px; font-size:18px;">🧠 Parsing de 3 niveles</h3>
+        <p style="font-size:14px; color:#374151; margin-bottom:16px;">El Agente 2 interpreta los nombres de campañas (que siguen una taxonomía interna de BDF) usando 3 estrategias en cascada:</p>
+        <div class="method-steps">
+          <div class="method-step">
+            <div class="method-step-num" style="background:#1D4ED8;">1</div>
+            <div class="method-step-body">
+              <h3>Expresiones regulares (Regex)</h3>
+              <p>Busca patrones fijos en el texto. Ej: si el nombre tiene "_KNOW_" → es etapa Know del funnel. Rápido y preciso para casos estándar.</p>
+            </div>
+          </div>
+          <div class="method-step">
+            <div class="method-step-num" style="background:#065F46;">2</div>
+            <div class="method-step-body">
+              <h3>Coincidencia difusa (Fuzzy Matching)</h3>
+              <p>Cuando hay abreviaturas o errores leves ("TikTik" vs "TikTok"), busca la opción más parecida. Tolera errores ortográficos.</p>
+            </div>
+          </div>
+          <div class="method-step">
+            <div class="method-step-num" style="background:#B45309;">3</div>
+            <div class="method-step-body">
+              <h3>Claude IA (para casos difíciles)</h3>
+              <p>Si los niveles 1 y 2 no logran interpretar el nombre con suficiente confianza, se escala al modelo Claude para que use su inteligencia y resuelva el caso.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="margin-bottom:24px;">
+          <h3 style="color:var(--navy); margin-bottom:12px; font-size:18px;">📑 Template-first PPT</h3>
+          <p style="font-size:14px; color:#374151; margin-bottom:12px;">En vez de crear el PowerPoint desde cero (lo que podría romper el diseño), el Agente 3 <strong>modifica en el lugar</strong> una plantilla ya diseñada de 46 slides.</p>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:13px;">
+            <div style="background:#FEF3C7; border-radius:8px; padding:10px; color:#92400E;">
+              ⚡ <strong>No agrega ni elimina slides</strong><br>
+              Solo modifica el contenido existente para no romper el diseño
+            </div>
+            <div style="background:#D1FAE5; border-radius:8px; padding:10px; color:#065F46;">
+              🔄 <strong>Clona slides si hace falta</strong><br>
+              Si hay más plataformas que slots, copia el slide y lo adapta
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:24px;">
+          <h3 style="color:var(--navy); margin-bottom:12px; font-size:18px;">💾 Session State en Streamlit</h3>
+          <p style="font-size:14px; color:#374151;">La aplicación web guarda todo el estado de la sesión (plan, datos, historial de chat, PPT generado) en memoria durante la sesión. Así el usuario puede explorar tabs, chatear con la IA y generar el PPT sin perder datos.</p>
+        </div>
+
+        <div class="card">
+          <h3 style="color:var(--navy); margin-bottom:12px; font-size:18px;">⚠️ Control de calidad de datos</h3>
+          <p style="font-size:14px; color:#374151;">El Agente 2 clasifica automáticamente cada fila de datos en:</p>
+          <div style="margin-top:10px; font-size:13px;">
+            <div style="display:flex; gap:8px; margin-bottom:6px; align-items:flex-start;">
+              <span style="background:#D1FAE5; color:#065F46; padding:2px 8px; border-radius:4px; font-weight:700; white-space:nowrap;">✅ Auto-fixed</span>
+              <span style="color:#374151;">Se corrigieron automáticamente sin intervención</span>
+            </div>
+            <div style="display:flex; gap:8px; align-items:flex-start;">
+              <span style="background:#FEF3C7; color:#92400E; padding:2px 8px; border-radius:4px; font-weight:700; white-space:nowrap;">⚠️ Needs review</span>
+              <span style="color:#374151;">Requieren revisión manual del analista</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- TECNOLOGÍAS -->
+<section id="tecnologias" style="background: #F1F5F9; padding: 72px 0;">
+  <div class="container">
+    <div class="section-label">Stack tecnológico</div>
+    <h2>Tecnologías utilizadas</h2>
+    <p class="subtitle">Herramientas modernas de Python y la nube para construir este sistema.</p>
+
+    <div class="tech-grid">
+      <div class="tech-item reveal-scale">
+        <div class="icon">🐍</div>
+        <h4>Python</h4>
+        <p>Lenguaje principal del proyecto</p>
+      </div>
+      <div class="tech-item reveal-scale">
+        <div class="icon">🌐</div>
+        <h4>Streamlit</h4>
+        <p>Interfaz web interactiva sin código frontend</p>
+      </div>
+      <div class="tech-item reveal-scale">
+        <div class="icon">🤖</div>
+        <h4>Claude API</h4>
+        <p>IA de Anthropic para insights y parsing</p>
+      </div>
+      <div class="tech-item reveal-scale">
+        <div class="icon">📑</div>
+        <h4>python-pptx</h4>
+        <p>Generación y edición de PowerPoint</p>
+      </div>
+      <div class="tech-item reveal-scale">
+        <div class="icon">🗄️</div>
+        <h4>BigQuery</h4>
+        <p>Base de datos en la nube de Google</p>
+      </div>
+      <div class="tech-item reveal-scale">
+        <div class="icon">🐼</div>
+        <h4>Pandas</h4>
+        <p>Manipulación y análisis de datos</p>
+      </div>
+      <div class="tech-item reveal-scale">
+        <div class="icon">📊</div>
+        <h4>Matplotlib</h4>
+        <p>Generación de gráficos para el PPT</p>
+      </div>
+      <div class="tech-item reveal-scale">
+        <div class="icon">📈</div>
+        <h4>Plotly</h4>
+        <p>Gráficos interactivos en la web</p>
+      </div>
+      <div class="tech-item reveal-scale">
+        <div class="icon">📋</div>
+        <h4>openpyxl</h4>
+        <p>Lectura de archivos Excel</p>
+      </div>
+    </div>
+
+    <!-- Quick architecture summary -->
+    <div style="margin-top:48px; background:white; border-radius:16px; padding:32px; box-shadow:var(--shadow);">
+      <h3 style="color:var(--navy); margin-bottom:20px; font-size:20px;">📁 Estructura del proyecto</h3>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:20px; font-size:14px;">
+        <div>
+          <div style="font-weight:700; color:var(--navy); margin-bottom:8px;">📂 agents/</div>
+          <div style="color:#374151; line-height:2;">
+            plan_agent.py → Agente 1<br>
+            taxonomy_agent.py → Agente 2<br>
+            ppt_agent.py → Agente 3<br>
+            insights_agent.py → Agente 4<br>
+            ppt_charts.py → Gráficos
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:700; color:var(--navy); margin-bottom:8px;">📂 config/</div>
+          <div style="color:#374151; line-height:2;">
+            settings.py → Configuración global<br>
+            Rutas, plataformas, columnas Excel<br>
+            Credenciales BigQuery
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:700; color:var(--navy); margin-bottom:8px;">📄 Raíz</div>
+          <div style="color:#374151; line-height:2;">
+            app.py → Aplicación principal<br>
+            Template1.pptx → Plantilla PPT<br>
+            .env → API Keys<br>
+            requirements.txt → Dependencias
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:700; color:var(--navy); margin-bottom:8px;">📂 outputs/</div>
+          <div style="color:#374151; line-height:2;">
+            *.pptx → Reportes generados<br><br>
+          </div>
+          <div style="font-weight:700; color:var(--navy); margin-bottom:8px;">📂 charts/</div>
+          <div style="color:#374151; line-height:2;">
+            *.png → Gráficos temporales
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="reveal">
+  <p><strong>PCA Report Generator</strong> — BDF Chile · Publicis Media</p>
+  <p style="margin-top:8px; font-size:13px;">Sistema de automatización de reportes de campañas digitales · Documentación generada automáticamente</p>
+</footer>
+
+<script>
+// ── SCROLL PROGRESS BAR ──────────────────────────────────────
+const bar = document.getElementById('scroll-progress');
+window.addEventListener('scroll', () => {
+  const total = document.documentElement.scrollHeight - window.innerHeight;
+  bar.style.width = (window.scrollY / total * 100) + '%';
+}, { passive: true });
+
+// ── INTERSECTION OBSERVER — reveal animations ─────────────────
+const revealEls = document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .reveal-scale');
+
+// Stagger sibling items in grids
+revealEls.forEach((el, i) => {
+  const parent = el.parentElement;
+  const siblings = [...parent.children].filter(c =>
+    c.classList.contains('reveal') || c.classList.contains('reveal-left') ||
+    c.classList.contains('reveal-right') || c.classList.contains('reveal-scale')
+  );
+  const idx = siblings.indexOf(el);
+  if (idx > 0) el.style.transitionDelay = (idx * 0.12) + 's';
+});
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+revealEls.forEach(el => observer.observe(el));
+
+// ── ACTIVE NAV LINK ──────────────────────────────────────────
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('nav a[href^="#"]');
+
+const sectionObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const active = document.querySelector(`nav a[href="#${entry.target.id}"]`);
+      if (active) active.classList.add('active');
+    }
+  });
+}, { threshold: 0.35 });
+
+sections.forEach(s => sectionObserver.observe(s));
+
+// ── COUNTER ANIMATION ─────────────────────────────────────────
+function animateCounter(el) {
+  const target = parseInt(el.dataset.target);
+  const suffix = el.dataset.suffix || '';
+  const duration = 1200;
+  const start = performance.now();
+  function step(now) {
+    const elapsed = now - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    el.textContent = Math.round(eased * target) + suffix;
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+const counterObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      animateCounter(entry.target);
+      counterObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.5 });
+
+document.querySelectorAll('.num[data-target]').forEach(el => counterObserver.observe(el));
+
+// ── SMOOTH SCROLL ─────────────────────────────────────────────
+document.querySelectorAll('nav a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+</script>
+</body>
+</html>
